@@ -6,12 +6,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.filkom.mycv2.data.UserData
+import com.filkom.mycv2.viewmodel.UserViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    onLoginClick: () -> Unit,
-    onDaftarClick: () -> Unit
+    onDaftarClick: () -> Unit,
+    onLoginSuccess: (UserData) -> Unit,
+    viewModel: UserViewModel = viewModel()
 ) {
     var nim by remember { mutableStateOf("") }
     var nama by remember { mutableStateOf("") }
@@ -33,6 +37,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
+
             OutlinedTextField(
                 value = nama,
                 onValueChange = { nama = it },
@@ -40,6 +45,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
+
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
@@ -47,6 +53,7 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
+
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
@@ -55,17 +62,24 @@ fun LoginScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(16.dp))
+
             Button(
-                onClick = onLoginClick,
+                onClick = {
+                    val found = viewModel.findUser(nim, nama, email, password)
+                    if (found != null) {
+                        onLoginSuccess(found)
+                    } else {
+                        println("⚠️ Login gagal: tidak ditemukan user dengan data tersebut")
+                    }
+                },
+                enabled = nim.isNotBlank() && nama.isNotBlank() && email.isNotBlank() && password.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Login")
             }
+
             Spacer(Modifier.height(8.dp))
-            TextButton(
-                onClick = onDaftarClick,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            TextButton(onClick = onDaftarClick, modifier = Modifier.fillMaxWidth()) {
                 Text("Belum punya akun? Daftar")
             }
         }

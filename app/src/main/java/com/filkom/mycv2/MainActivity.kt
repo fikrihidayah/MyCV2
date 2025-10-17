@@ -5,13 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.filkom.mycv2.data.UserData
+import com.filkom.mycv2.navigation.NavDestination
 import com.filkom.mycv2.screen.*
 import com.filkom.mycv2.ui.theme.Mycv2Theme
+import com.filkom.mycv2.viewmodel.UserViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,47 +32,51 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
+    val vm: UserViewModel = viewModel()
 
-    NavHost(navController = navController, startDestination = "login") {
+    NavHost(navController = navController, startDestination = NavDestination.Login.route) {
 
-        composable("login") {
+        composable(NavDestination.Login.route) {
             LoginScreen(
-                onLoginClick = {
-                    navController.navigate("detail/nim123/NamaUser/email@user.com/AlamatUser")
-                },
-                onDaftarClick = { navController.navigate("daftar") }
+                onDaftarClick = { navController.navigate(NavDestination.Daftar.route) },
+                onLoginSuccess = { navController.navigate(NavDestination.List.route) },
+                viewModel = vm
             )
         }
 
-        composable("daftar") {
+        composable(NavDestination.Daftar.route) {
             DaftarScreen(
-                onSimpanClick = { nim, nama, email, alamat ->
-                    navController.navigate("detail/$nim/$nama/$email/$alamat")
+                onSimpan = { user ->
+                    vm.addUser(user)
+                    navController.navigate(NavDestination.List.route)
                 },
-                onKembaliClick = { navController.navigate("login") }
+                onKembaliLogin = { navController.navigate(NavDestination.Login.route) }
+            )
+        }
+
+        composable(NavDestination.List.route) {
+            ListScreen(
+                viewModel = vm,
+                onAddNew = { navController.navigate(NavDestination.Daftar.route) },
+                onOpenDetail = { index ->
+                    navController.navigate(NavDestination.Detail.routeWith(index))
+                }
             )
         }
 
         composable(
-            "detail/{nim}/{nama}/{email}/{alamat}",
-            arguments = listOf(
-                navArgument("nim") { type = NavType.StringType },
-                navArgument("nama") { type = NavType.StringType },
-                navArgument("email") { type = NavType.StringType },
-                navArgument("alamat") { type = NavType.StringType }
-            )
-        ) { backStackEntry ->
-            val nim = backStackEntry.arguments?.getString("nim") ?: ""
-            val nama = backStackEntry.arguments?.getString("nama") ?: ""
-            val email = backStackEntry.arguments?.getString("email") ?: ""
-            val alamat = backStackEntry.arguments?.getString("alamat") ?: ""
+            route = NavDestination.Detail.route,
+            arguments = listOf(navArgument("index") { type = NavType.IntType })
+        ) { backStack ->
+            val idx = backStack.arguments?.getInt("index") ?: -1
+            val user: UserData = vm.getUser(idx) ?: UserData()
 
             DetailScreen(
-                nim = nim,
-                nama = nama,
-                email = email,
-                alamat = alamat,
-                onDaftarClick = { navController.navigate("daftar") }
+                user = user,
+                onDaftarLagi = { navController.navigate(NavDestination.Daftar.route) },
+                onBackList = {
+                    navController.popBackStack(NavDestination.List.route, inclusive = false)
+                }
             )
         }
     }
